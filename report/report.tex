@@ -188,12 +188,13 @@ seed in the results below.
 
 A seed controls the initialisation and the shuffling of the training data; the
 45k/5k split is computed once and never varies, so the three seeds of a network
-see the same validation and test images. The twelve-run replication took 9.5
-hours of GPU time and the eleven extension runs a further 9.7. All runs share
-one machine and were scheduled concurrently, so the wall-clock minutes recorded
-per run are inflated whenever other runs were active; the per-run figures
-measured alone are about 15 minutes for a 20-layer network and 48 minutes for a
-56-layer one.
+see the same validation and test images. The whole project is 29 runs on this
+pipeline: twelve for the replication, eleven for the tuning extension, and six
+for the training-set check of Section~\ref{sec:discussion}, for 22 hours of GPU
+time in total. All runs share one machine and were scheduled concurrently, so
+the wall-clock minutes recorded per run are inflated whenever other runs were
+active; the per-run figures measured alone are about 15 minutes for a 20-layer
+network and 48 minutes for a 56-layer one.
 
 \section{Reproduction results}
 
