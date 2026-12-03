@@ -190,7 +190,7 @@ A seed controls the initialisation and the shuffling of the training data; the
 45k/5k split is computed once and never varies, so the three seeds of a network
 see the same validation and test images. The whole project is 29 runs on this
 pipeline: twelve for the replication, eleven for the tuning extension, and six
-for the training-set check of Section~\ref{sec:discussion}, for 22 hours of GPU
+for the training-set check of Section~\ref{sec:trainingset}, for 22 hours of GPU
 time in total. All runs share one machine and were scheduled concurrently, so
 the wall-clock minutes recorded per run are inflated whenever other runs were
 active; the per-run figures measured alone are about 15 minutes for a 20-layer
@@ -461,6 +461,51 @@ tuned runs. Tuning therefore does not measurably improve how the deep plain
 network generalises, even where it does improve how well it fits the training
 set.
 
+\subsection{A second check: the training-set size}
+\label{sec:trainingset}
+
+The extension above asks whether the degradation is an artefact of how the
+networks are optimised. It is not. The replication left one number unexplained,
+though: plain-56 came out at 14.43\% where the paper reports 13.3\%. The
+protocol fixes 45{,}000 training images, while the paper may have used all
+50{,}000, so we tested that explanation instead of leaving it as a conjecture.
+
+Both plain networks were retrained on 50{,}000 images with everything else
+unchanged --- the same recipe, the same 64{,}000 iterations, the same
+augmentation --- and three seeds each. There is no held-out set in this
+variant, so no validation error is reported; it is a sensitivity check, not
+part of the protocol.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Network & Training images & Train error & Test error & Paper \\
+\midrule
+plain-20 & 45{,}000 (protocol) & 0.43 & 9.87 & 9.7 \\
+plain-20 & \textbf{50{,}000} & \textbf{0.61} & \textbf{9.44} & 9.7 \\
+plain-56 & 45{,}000 (protocol) & 2.47 & 14.43 & 13.3 \\
+plain-56 & \textbf{50{,}000} & \textbf{4.77} & \textbf{13.06} & 13.3 \\
+\bottomrule
+\end{tabular}
+\caption{Training on all 50{,}000 images, three seeds per network, everything
+else unchanged. Means in percent at iteration 64{,}000.}\label{tab:fiftyk}
+\end{table}
+
+The gap closes. plain-56 falls from 14.43\% to 13.06\%, a little \emph{below}
+the paper's 13.3\%, and plain-20 from 9.87\% to 9.44\%. Training on the same
+amount of data as the paper reproduces the paper's numbers.
+
+Two things about the check matter more than the numbers. First, training error
+moved the \emph{other} way: from 2.47\% to 4.77\%. Giving the deep plain
+network more data made it fit the training set worse while generalising better
+--- the degradation signature once more, and evidence that the phenomenon is
+not a shortage of data. Second, the degradation itself survives. At 50{,}000
+images plain-56 is still 3.62 \pp{} behind plain-20 on test error, against a
+larger spread of 1.19, so the gap is real by the card's rule. Fixing the
+replication and removing the degradation turn out to be two different problems:
+the first was data, the second is structural.
+
 \section{Why: layer responses and gradients}
 
 A result about optimisation should come with evidence about what is failing.
@@ -517,45 +562,12 @@ tests the shattered-gradients story directly.
 \section{Discussion}
 \label{sec:discussion}
 
-\textbf{The plain-56 gap, and what closed it.} Three of our four reproduced
-numbers are within 0.4 \pp{} of the published value; plain-56 came out 1.13
-\pp{} worse. That was not seed noise --- the spread at that depth is only 0.23
-\pp{} on test error --- so it had to be something in our setup rather than in
-the run.
-
-The obvious candidate was the training set: the protocol fixes 45{,}000 images
-while the paper may have used all 50{,}000. We tested it rather than leaving it
-as a conjecture. Repeating both plain networks on 50{,}000 images with
-everything else unchanged (Table~\ref{tab:fiftyk}) drops plain-56 from 14.43\%
-to 13.06\%, a little \emph{below} the paper's 13.3\%, and plain-20 from 9.87\%
-to 9.44\%. The gap is therefore explained by the training-set size.
-
-Two things about that check are worth more than the number. First, training
-error moved the other way --- from 2.47\% to 4.77\% --- so giving the deep plain
-network more data made it fit the training set \emph{worse} while generalising
-better. That is the degradation signature once more, and it says the phenomenon
-is not a shortage of data. Second, the degradation itself survives: at 50{,}000
-images plain-56 is still 3.62 \pp{} behind plain-20 on test error, against a
-larger spread of 1.19. Fixing the replication and removing the degradation turn
-out to be two different problems.
-
-\begin{table}[htbp]
-\centering
-\begin{tabular}{@{}llrrr@{}}
-\toprule
-Network & Training images & Train error & Test error & Paper \\
-\midrule
-plain-20 & 45{,}000 (protocol) & 0.43 & 9.87 & 9.7 \\
-plain-20 & \textbf{50{,}000} & \textbf{0.61} & \textbf{9.44} & 9.7 \\
-plain-56 & 45{,}000 (protocol) & 2.47 & 14.43 & 13.3 \\
-plain-56 & \textbf{50{,}000} & \textbf{4.77} & \textbf{13.06} & 13.3 \\
-\bottomrule
-\end{tabular}
-\caption{Training on all 50{,}000 images, three seeds per network, everything
-else unchanged. Means in percent at iteration 64{,}000; there is no validation
-set in this variant. The 50k runs are a sensitivity check, not part of the
-protocol, and are reported separately.}\label{tab:fiftyk}
-\end{table}
+\textbf{The plain-56 gap.} Three of our four reproduced numbers are within
+0.4 \pp{} of the published value; plain-56 came out 1.13 \pp{} worse. It was not
+seed noise --- the spread at that depth is only 0.23 \pp{} on test error --- and
+Section~\ref{sec:trainingset} shows that the cause was the training set: on all
+50{,}000 images the same network reaches 13.06\%. The replication is exact in
+its ordering, and once the training set matches the paper's, in its numbers too.
 
 \textbf{Tuning is not the explanation.} The natural objection to a degradation
 result is that the deep network is simply mis-tuned. Our extension tests that
